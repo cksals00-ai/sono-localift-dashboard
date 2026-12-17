@@ -46,8 +46,9 @@ jobs:
           ANCHOR_SIGNGU_CD: ${{ vars.ANCHOR_SIGNGU_CD }}
         run: python scripts/fetch_data.py
 
+      # 방문자 스텝이 실패해도 소비 데이터는 따로 받는다(전에는 같이 건너뛰어짐).
       - name: Fetch consume data from data.go.kr
-        if: github.event.schedule == '0 21 * * *' || github.event_name == 'workflow_dispatch'
+        if: "!cancelled() && (github.event.schedule == '0 21 * * *' || github.event_name == 'workflow_dispatch')"
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python scripts/fetch_consume.py

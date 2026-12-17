@@ -21,6 +21,7 @@ A.P LocaLift 대시보드 · 데이터 자동 수집기
 - 성공 시 최근 N개월 '대상 9개 인구감소지역'의 월별 외지인+외국인(관광 유입) 합계를 저장.
 """
 import os, json, sys, time, datetime as dt
+import http.client
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
@@ -60,13 +61,38 @@ def month_labels(n):
     return out
 
 
+# 공공데이터포털은 SSL 핸드셰이크 시간초과·연결 끊김·500 이 자주 난다(2026-11~12 실패의 대부분).
+# 58쪽을 받는 동안 한 쪽만 실패해도 전체가 죽었으므로, 쪽마다 재시도한다.
+TRANSIENT = (URLError, http.client.HTTPException, TimeoutError, ConnectionError, OSError)
+RETRIES = int(os.getenv("API_RETRIES", "5"))
+
+
+def _get_with_retry(req):
+    last = None
+    for attempt in range(RETRIES):
+        try:
+            with urlopen(req, timeout=60) as r:
+                return r.read().decode("utf-8", errors="replace")
+        except HTTPError as e:              # 4xx 는 재시도해도 같으므로 바로 실패
+            if e.code < 500:
+                raise
+            last = e
+        except TRANSIENT as e:
+            last = e
+        if attempt + 1 == RETRIES:
+            break
+        wait = min(5 * 2 ** attempt, 60)
+        print(f"[retry] {attempt + 1}/{RETRIES} 실패({last}) → {wait}초 뒤 다시")
+        time.sleep(wait)
+    raise last
+
+
 def api_page(op, params):
     q = urlencode({**params, "serviceKey": KEY, "MobileOS": "ETC",
                    "MobileApp": "LocaLift", "_type": "json"}, safe="%")
     url = f"{BASE}/{op}?{q}"
     req = Request(url, headers={"User-Agent": "LocaLift/1.0"})
-    with urlopen(req, timeout=60) as r:
-        raw = r.read().decode("utf-8", errors="replace")
+    raw = _get_with_retry(req)
     preview = raw[:400].replace("\n", " ")
     if not raw.lstrip().startswith("{"):
         raise ValueError(f"JSON 아님(게이트웨이/인증 오류 추정) ← {preview}")
@@ -183,7 +209,7 @@ def main():
         OUT.write_text(json.dumps(base, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"[ok] 방문자수 {len(values)}개월 갱신 · 합계 {sum(values):,} → {OUT}")
         return 0
-    except (HTTPError, URLError, ValueError, KeyError) as e:
+    except (HTTPError, URLError, http.client.HTTPException, OSError, ValueError, KeyError) as e:
         print(f"[error] API 실패({e}) → 기존 데이터 보존")
         if existing:
             existing.setdefault("meta", {})
