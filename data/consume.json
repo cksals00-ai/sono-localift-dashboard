@@ -1,7 +1,8 @@
 {
   "meta": {
-    "updated": "2026-12-13T18:04:24+09:00",
-    "baseYm": "202610",
+    "updated": "2026-12-18T17:49:33+09:00",
+    "lastSuccess": "2026-12-18T17:49:33+09:00",
+    "baseYm": "202611",
     "source": "데이터랩 지역별 관광 자원 수요(15152138)·수요강도(15151868) · AreaTarResDemService/AreaTarDemDsService",
     "note": "값=관광수요지수 구성 지표(상대지수 0~100, 원화 아님) · 월 1회(16일) 갱신 · 외지인소비비중=관광객이 지역 소비에서 차지하는 비중"
   },
@@ -18,79 +19,79 @@
     {
       "key": "홍천군",
       "loc": "강원 홍천",
-      "lodge": 70.37,
-      "food": 61.93,
-      "shop": 59.88,
-      "leisure": 62.91,
-      "out_spend": 71.26,
-      "out_ratio": 81.22,
-      "spend_per_visit": 87.47
+      "lodge": 68.51,
+      "food": 61.9,
+      "shop": 59.86,
+      "leisure": 62.16,
+      "out_spend": 68.49,
+      "out_ratio": 79.97,
+      "spend_per_visit": 81.87
     },
     {
       "key": "삼척시",
       "loc": "강원 삼척",
-      "lodge": 67.2,
-      "food": 61.89,
-      "shop": 59.84,
-      "leisure": 61.11,
-      "out_spend": 64.87,
-      "out_ratio": 70.24,
-      "spend_per_visit": 64.29
+      "lodge": 67.03,
+      "food": 61.88,
+      "shop": 59.83,
+      "leisure": 61.0,
+      "out_spend": 64.19,
+      "out_ratio": 68.47,
+      "spend_per_visit": 61.17
     },
     {
       "key": "고성군",
       "loc": "강원 고성",
-      "lodge": 69.87,
-      "food": 61.89,
-      "shop": 59.84,
-      "leisure": 61.41,
-      "out_spend": 66.16,
-      "out_ratio": 82.49,
-      "spend_per_visit": 74.52
+      "lodge": 68.86,
+      "food": 61.87,
+      "shop": 59.83,
+      "leisure": 61.21,
+      "out_spend": 64.82,
+      "out_ratio": 82.22,
+      "spend_per_visit": 70.74
     },
     {
       "key": "양양군",
       "loc": "강원 양양",
-      "lodge": 67.95,
-      "food": 61.92,
-      "shop": 59.85,
-      "leisure": 61.6,
-      "out_spend": 68.05,
-      "out_ratio": 82.5,
-      "spend_per_visit": 80.85
+      "lodge": 67.34,
+      "food": 61.89,
+      "shop": 59.83,
+      "leisure": 61.5,
+      "out_spend": 67.21,
+      "out_ratio": 81.4,
+      "spend_per_visit": 86.24
     },
     {
       "key": "부안군",
       "loc": "전북 부안",
-      "lodge": 66.86,
-      "food": 61.88,
-      "shop": 59.85,
+      "lodge": 66.57,
+      "food": 61.87,
+      "shop": 59.84,
       "leisure": 60.81,
-      "out_spend": 65.0,
-      "out_ratio": 83.74,
-      "spend_per_visit": 66.62
+      "out_spend": 65.1,
+      "out_ratio": 83.84,
+      "spend_per_visit": 70.06
     },
     {
       "key": "단양군",
       "loc": "충북 단양",
-      "lodge": 66.76,
-      "food": 61.89,
-      "shop": 59.83,
-      "leisure": 61.08,
-      "out_spend": 65.5,
-      "out_ratio": 83.37,
-      "spend_per_visit": 77.2
+      "lodge": 66.66,
+      "food": 61.88,
+      "shop": 59.82,
+      "leisure": 60.96,
+      "out_spend": 64.75,
+      "out_ratio": 83.0,
+      "spend_per_visit": 75.67
     },
     {
       "key": "남해군",
       "loc": "경남 남해",
-      "lodge": 67.95,
-      "food": 61.88,
-      "shop": 59.83,
+      "lodge": 67.66,
+      "food": 61.86,
+      "shop": 59.82,
       "leisure": 60.94,
-      "out_spend": 64.3,
-      "out_ratio": 80.67,
-      "spend_per_visit": 66.94
+      "out_spend": 63.66,
+      "out_ratio": 80.74,
+      "spend_per_visit": 63.27
     },
     {
       "key": "진도군",
@@ -106,18 +107,17 @@
     {
       "key": "청송군",
       "loc": "경북 청송",
-      "lodge": 66.76,
+      "lodge": 66.79,
       "food": 61.86,
       "shop": 59.82,
-      "leisure": 60.8,
-      "out_spend": 63.39,
-      "out_ratio": 83.76,
-      "spend_per_visit": 66.5
+      "leisure": 60.79,
+      "out_spend": 63.47,
+      "out_ratio": 84.29,
+      "spend_per_visit": 66.34
     }
   ],
   "lodgeTrend": {
     "labels": [
-      "2025-11",
       "2025-12",
       "2026-01",
       "2026-02",
@@ -128,10 +128,10 @@
       "2026-07",
       "2026-08",
       "2026-09",
-      "2026-10"
+      "2026-10",
+      "2026-11"
     ],
     "values": [
-      69.88,
       70.83,
       71.54,
       71.11,
@@ -142,7 +142,8 @@
       68.66,
       69.67,
       67.58,
-      67.97
+      67.97,
+      67.43
     ]
   }
 }
