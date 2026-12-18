@@ -46,15 +46,17 @@ jobs:
           ANCHOR_SIGNGU_CD: ${{ vars.ANCHOR_SIGNGU_CD }}
         run: python scripts/fetch_data.py
 
+      # 방문자 스텝이 실패해도 소비 데이터는 따로 받는다(전에는 같이 건너뛰어짐).
       - name: Fetch consume data from data.go.kr
-        if: github.event.schedule == '0 21 * * *' || github.event_name == 'workflow_dispatch'
+        if: "!cancelled() && (github.event.schedule == '0 21 * * *' || github.event_name == 'workflow_dispatch')"
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python scripts/fetch_consume.py
 
       # 앞 스텝이 실패해도 그때까지 모인 데이터는 커밋한다.
       # continue-on-error 를 쓰지 않는 이유: job 이 green 이 되어 실패 알림이 끊긴다.
-      # 여기서는 부분 데이터를 저장하되 job 은 red 로 남겨 문제를 계속 드러낸다.
+      # 단, data.go.kr 두 스텝은 마지막 성공이 7일(STALE_DAYS) 안이면 경고만 남기고 성공 처리한다
+      # (scripts/staleness.py). 7일 넘게 성공이 없을 때만 job 이 red 가 되어 알림이 간다.
       - name: Commit if changed
         if: '!cancelled()'
         run: |

@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
 from urllib.error import URLError, HTTPError
+from staleness import exit_code_for_failure
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "consume.json"
@@ -123,6 +124,19 @@ def month_seq(end_ym, n=12):
     return list(reversed(out))
 
 
+def _failed(now):
+    """실패 시 기존 파일에 실패 시각만 적고, 마지막 성공 기준으로 종료 코드를 정한다."""
+    last_success = None
+    if OUT.exists():
+        existing = json.loads(OUT.read_text(encoding="utf-8"))
+        meta = existing.setdefault("meta", {})
+        # 소비 데이터는 성공할 때만 updated 를 쓰므로, 예전 파일은 updated 가 곧 마지막 성공이다.
+        last_success = meta.get("lastSuccess") or meta.get("updated")
+        meta["lastFailure"] = now
+        OUT.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
+    return exit_code_for_failure("소비 데이터", last_success)
+
+
 def main():
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(timespec="seconds")
     if not KEY:
@@ -130,8 +144,8 @@ def main():
         return 0
     ym = latest_ym()
     if not ym:
-        print("[error] 사용 가능한 baseYm을 찾지 못함")
-        return 1
+        print("[error] 사용 가능한 baseYm을 찾지 못함 → 기존 데이터 보존")
+        return _failed(now)
     print(f"[info] 최신 기준월 baseYm={ym}")
 
     # 1) 지역별 최신월 4개 소비지수
@@ -156,9 +170,14 @@ def main():
         trend.append(round(sum(vals) / len(vals), 2) if vals else None)
         time.sleep(0.03)
 
+    # 중간에 포털이 끊겨 값이 하나도 안 왔으면 기존 데이터를 빈 값으로 덮지 않는다.
+    if all(v is None for row in by_region for k, v in row.items() if k not in ("key", "loc")):
+        print("[error] 지역 소비지수를 하나도 받지 못함 → 기존 데이터 보존")
+        return _failed(now)
+
     out = {
         "meta": {
-            "updated": now, "baseYm": ym,
+            "updated": now, "lastSuccess": now, "baseYm": ym,
             "source": "데이터랩 지역별 관광 자원 수요(15152138)·수요강도(15151868) · AreaTarResDemService/AreaTarDemDsService",
             "note": "값=관광수요지수 구성 지표(상대지수 0~100, 원화 아님) · 월 1회(16일) 갱신 · 외지인소비비중=관광객이 지역 소비에서 차지하는 비중",
         },
