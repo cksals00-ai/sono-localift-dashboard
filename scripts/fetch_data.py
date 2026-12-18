@@ -22,6 +22,7 @@ A.P LocaLift 대시보드 · 데이터 자동 수집기
 """
 import os, json, sys, time, datetime as dt
 import http.client
+from staleness import exit_code_for_failure
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
@@ -198,6 +199,7 @@ def main():
         base["visitors"] = {"labels": months, "values": values, "byRegion": regions, "mix": mixout}
         base["meta"] = {
             "updated": now,
+            "lastSuccess": now,
             "anchor": "인구감소지역 9곳(홍천·부안·고성·청송·남해·삼척·단양·진도·양양)",
             "anchorType": "인구감소지역",
             "metric": "월별 외지인+외국인 방문객 합계(관광 유입) · 한국관광 데이터랩 이동통신",
@@ -211,11 +213,15 @@ def main():
         return 0
     except (HTTPError, URLError, http.client.HTTPException, OSError, ValueError, KeyError) as e:
         print(f"[error] API 실패({e}) → 기존 데이터 보존")
+        last_success = None
         if existing:
-            existing.setdefault("meta", {})
-            existing["meta"]["updated"] = now
+            meta = existing.setdefault("meta", {})
+            meta["updated"] = now
+            meta["lastFailure"] = now
+            last_success = meta.get("lastSuccess")
             OUT.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
-        return 1
+        # 마지막 성공이 7일 안이면 경고만 남기고 job 은 성공 처리(매일 오던 실패 메일 방지).
+        return exit_code_for_failure("방문자 데이터", last_success)
 
 
 FALLBACK_TIMING = {"months": ["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"],
