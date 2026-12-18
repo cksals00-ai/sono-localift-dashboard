@@ -13,12 +13,24 @@ A.P LocaLift · 지역 관광소비 지수 수집기 (풍선효과 외부검증)
 
 출력: data/consume.json  (지역별 최신월 소비지수 + 숙박 소비지수 12개월 추이)
 """
-import os, json, sys, time, datetime as dt
+import os, json, sys, time, http.client, datetime as dt
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
 from urllib.error import URLError, HTTPError
 from staleness import exit_code_for_failure
+
+# 연결 끊김(RemoteDisconnected 등)은 URLError 가 아니라 HTTPException·OSError 로 올라온다.
+NET_ERRORS = (HTTPError, URLError, http.client.HTTPException, TimeoutError, ConnectionError, OSError)
+
+
+class PortalDown(RuntimeError):
+    """호출이 연달아 통째로 실패하면 포털이 응답하지 않는 것으로 보고 수집을 멈춘다.
+    (get_val/get_ds 가 삼키지 않도록 NET_ERRORS 와 다른 계열)"""
+
+
+MAX_CONSEC_FAIL = 3
+_consec_fail = 0
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "consume.json"
@@ -49,20 +61,29 @@ IX_NM = {"lodge": "숙박업 소비액", "food": "식음료 소비액", "shop": 
 
 
 def api(base, op, params):
+    global _consec_fail
     q = urlencode({**params, "serviceKey": KEY, "MobileOS": "ETC",
                    "MobileApp": "LocaLift", "_type": "json"}, safe="%")
     req = Request(f"{base}/{op}?{q}", headers={"User-Agent": "LocaLift/1.0"})
     last = None
-    for attempt in range(3):                    # 502 등 일시오류 재시도
+    for attempt in range(4):                    # 502·연결 끊김 등 일시오류 재시도
         try:
             with urlopen(req, timeout=60) as r:
                 raw = r.read().decode("utf-8", errors="replace")
             break
-        except (HTTPError, URLError) as e:
+        except HTTPError as e:
+            if e.code < 500:                    # 4xx 는 다시 해도 같다
+                raise
             last = e
-            time.sleep(0.6 * (attempt + 1))
+        except NET_ERRORS as e:
+            last = e
+        time.sleep(min(2 * 2 ** attempt, 15))
     else:
+        _consec_fail += 1
+        if _consec_fail >= MAX_CONSEC_FAIL:
+            raise PortalDown(f"{_consec_fail}번 연속 호출 실패: {last!r}")
         raise last
+    _consec_fail = 0
     if not raw.lstrip().startswith("{"):
         raise ValueError(f"JSON 아님 ← {raw[:200]}")
     data = json.loads(raw)
@@ -82,7 +103,7 @@ def get_val(area, signgu, ym, ixcd):
             v = it.get("tarSvcDemIxVal")
             if v not in (None, ""):
                 return round(float(v), 2)
-    except (HTTPError, URLError, ValueError, KeyError):
+    except NET_ERRORS + (ValueError, KeyError):
         pass
     return None
 
@@ -95,7 +116,7 @@ def get_ds(area, signgu, ym, ixcd):
             v = it.get("tarExpDsIxVal")
             if v not in (None, ""):
                 return round(float(v), 2)
-    except (HTTPError, URLError, ValueError, KeyError):
+    except NET_ERRORS + (ValueError, KeyError):
         pass
     return None
 
@@ -191,4 +212,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except NET_ERRORS + (PortalDown,) as e:     # 포털이 끊겨도 기존 데이터는 지킨다
+        print(f"[error] 연결 오류({e!r}) → 기존 데이터 보존")
+        sys.exit(_failed(dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(timespec="seconds")))
